@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vahan Bazar - Two-Wheeler Marketplace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Styles for aesthetics and responsiveness */
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fb; }
+        .card { transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08); }
+        .comparison-badge { position: absolute; top: 0.5rem; right: 0.5rem; }
+        .sticky-footer { position: sticky; bottom: 0; z-index: 50; }
+        /* Style for the sticky table header in the modal */
+        #comparison-details-table th:first-child,
+        #comparison-details-table td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <h1 class="text-3xl font-bold text-indigo-700">Vahan Bazar <span class="text-sm font-normal text-gray-500 block sm:inline">2-Wheeler Marketplace</span></h1>
+            <button onclick="toggleCalculator()" id="calc-toggle-btn" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-300">
+                Show Financial Tools
+            </button>
+        </div>
+    </header>
+
+    <!-- EMI/Cost Calculator Modal (Hidden by default) -->
+    <div id="calculator-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">Financial Planning Tools</h2>
+
+            <div class="space-y-4">
+                <!-- Inputs -->
+                <div>
+                    <label for="price" class="block text-sm font-medium text-gray-700">Vehicle Price (₹)</label>
+                    <input type="number" id="price" value="100000" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="downPayment" class="block text-sm font-medium text-gray-700">Down Payment (₹)</label>
+                    <input type="number" id="downPayment" value="20000" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="rate" class="block text-sm font-medium text-gray-700">Annual Interest Rate (%)</label>
+                    <input type="number" id="rate" value="9.5" step="0.1" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="tenure" class="block text-sm font-medium text-gray-700">Tenure (Years)</label>
+                    <select id="tenure" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        <option value="1">1 Year</option>
+                        <option value="2">2 Years</option>
+                        <option value="3" selected>3 Years</option>
+                        <option value="4">4 Years</option>
+                        <option value="5">5 Years</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="calculateEMI()" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 shadow-md">
+                Calculate EMI
+            </button>
+
+            <!-- Results Section -->
+            <div id="emi-result" class="mt-6 p-4 bg-indigo-50 rounded-lg hidden">
+                <p class="text-sm font-semibold text-gray-700">Loan Amount: <span id="loan-amount" class="float-right text-indigo-700"></span></p>
+                <p class="text-sm font-semibold text-gray-700">Total Interest Payable: <span id="total-interest" class="float-right text-indigo-700"></span></p>
+                <div class="mt-2 pt-2 border-t border-indigo-200">
+                    <p class="text-lg font-bold text-gray-900">Monthly EMI: <span id="emi-value" class="float-right text-indigo-800"></span></p>
+                </div>
+            </div>
+
+            <!-- EV/Petrol Cost Comparison Toggle (Innovation Feature) -->
+            <div class="mt-6 border-t pt-4 border-gray-200">
+                <h3 class="text-xl font-bold mb-2 text-gray-800">EV Savings Estimator (Innovation)</h3>
+                <p class="text-sm text-gray-600 mb-3">Compare <span class="font-bold text-red-500">Petrol</span> vs. <span class="font-bold text-green-500">EV</span> Running Costs over 5 Years.</p>
+
+                <div class="flex space-x-4">
+                    <input type="number" id="petrolCost" value="100" placeholder="Petrol Price (₹/L)" class="w-1/2 p-2 border rounded-lg" />
+                    <input type="number" id="dailyDistance" value="30" placeholder="Daily Distance (km)" class="w-1/2 p-2 border rounded-lg" />
+                </div>
+                <button onclick="calculateFuelCost()" class="w-full mt-3 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 shadow-md">
+                    Estimate Savings
+                </button>
+                <div id="cost-result" class="mt-4 p-3 bg-yellow-50 rounded-lg hidden">
+                    <p class="text-sm font-semibold text-gray-700">Estimated 5-Year Savings (EV vs. Petrol): <span id="savings-value" class="float-right text-green-700 font-bold text-lg"></span></p>
+                </div>
+            </div>
+
+            <button onclick="toggleCalculator()" class="mt-6 w-full text-gray-600 hover:text-gray-800 transition duration-300">Close</button>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        
+        <!-- Filter Section -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Filter Vehicles</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="fuelFilter" class="block text-sm font-medium text-gray-700">Fuel Type</label>
+                    <select id="fuelFilter" onchange="applyFilters()" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        <option value="All">All Fuel Types</option>
+                        <option value="EV">Electric (EV)</option>
+                        <option value="Petrol">Petrol</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="brandFilter" class="block text-sm font-medium text-gray-700">Brand</label>
+                    <select id="brandFilter" onchange="applyFilters()" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        <option value="All">All Brands</option>
+                        <option value="TVS">TVS</option>
+                        <option value="Honda">Honda</option>
+                        <option value="Ola">Ola</option>
+                        <option value="Bajaj">Bajaj</option>
+                        <option value="Ather">Ather</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="clearFilters()" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 shadow-md">
+                        Clear Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Bar (Sticky Footer) -->
+        <div id="comparison-bar" class="sticky-footer hidden bg-white p-4 border-t-4 border-indigo-500 shadow-2xl rounded-t-xl">
+            <h2 class="text-xl font-bold text-gray-800 mb-3">Model Comparison (<span id="compare-count">0</span>/3)</h2>
+            <div id="comparison-slots" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Comparison cards will be injected here -->
+            </div>
+            <button onclick="showComparisonModal()" id="compare-button" class="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 disabled:opacity-50" disabled>
+                View Detailed Comparison
+            </button>
+        </div>
+
+        <!-- Bike Listing Grid -->
+        <div id="bike-listing" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Bike cards will be injected here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Detailed Comparison Modal -->
+    <div id="comparison-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-6xl h-5/6 overflow-y-auto">
+            <h2 class="text-3xl font-bold mb-6 text-gray-800 border-b pb-3">Detailed Comparison</h2>
+            <div id="comparison-details-table" class="overflow-x-auto">
+                <!-- Comparison table will be injected here -->
+            </div>
+            <button onclick="hideComparisonModal()" class="mt-6 w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg transition duration-300">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Mock Data Store (Replaces database connection) ---
+        const MOCK_BIKES = [
+            { id: 1, brand: 'TVS', model: 'iQube', price: 150000, fuelType: 'EV', mileage: '100 km/charge', power: '4.4 kW', range: '100 km', topSpeed: '78 km/h', img: 'https://placehold.co/400x250/5cb85c/ffffff?text=TVS+iQube' },
+            { id: 2, brand: 'Honda', model: 'Activa 6G', price: 85000, fuelType: 'Petrol', mileage: '47 kmpl', power: '7.79 hp', range: 'N/A', topSpeed: '85 km/h', img: 'https://placehold.co/400x250/f0ad4e/ffffff?text=Honda+Activa' },
+            { id: 3, brand: 'Ola', model: 'S1 Pro', price: 140000, fuelType: 'EV', mileage: '181 km/charge', power: '8.5 kW', range: '181 km', topSpeed: '116 km/h', img: 'https://placehold.co/400x250/337ab7/ffffff?text=Ola+S1+Pro' },
+            { id: 4, brand: 'Bajaj', model: 'Pulsar 150', price: 110000, fuelType: 'Petrol', mileage: '45 kmpl', power: '13.8 hp', range: 'N/A', topSpeed: '110 km/h', img: 'https://placehold.co/400x250/d9534f/ffffff?text=Bajaj+Pulsar' },
+            { id: 5, brand: 'TVS', model: 'Apache RTR 160', price: 135000, fuelType: 'Petrol', mileage: '40 kmpl', power: '15.53 hp', range: 'N/A', topSpeed: '118 km/h', img: 'https://placehold.co/400x250/5bc0de/ffffff?text=TVS+Apache' },
+            { id: 6, brand: 'Ather', model: '450X', price: 165000, fuelType: 'EV', mileage: '111 km/charge', power: '6.2 kW', range: '111 km', topSpeed: '80 km/h', img: 'https://placehold.co/400x250/4CAF50/ffffff?text=Ather+450X' },
+        ];
+
+        // --- State Management ---
+        const comparisonSet = new Set();
+        const MAX_COMPARE = 3;
+
+        // --- Utility Functions ---
+
+        /**
+         * Toggles the visibility of the EMI Calculator modal.
+         */
+        function toggleCalculator() {
+            const modal = document.getElementById('calculator-modal');
+            const button = document.getElementById('calc-toggle-btn');
+            const isHidden = modal.classList.toggle('hidden');
+            button.textContent = isHidden ? 'Show Financial Tools' : 'Hide Financial Tools';
+        }
+
+        /**
+         * Calculates the Monthly EMI (Equated Monthly Installment).
+         * FIX: Used correct template literal syntax for currency display.
+         */
+        function calculateEMI() {
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const downPayment = parseFloat(document.getElementById('downPayment').value) || 0;
+            const rate = parseFloat(document.getElementById('rate').value) || 0;
+            const tenureYears = parseInt(document.getElementById('tenure').value) || 0;
+            const resultDiv = document.getElementById('emi-result');
+            
+            const loanAmount = price - downPayment;
+            const tenureMonths = tenureYears * 12;
+            const monthlyRate = rate / 12 / 100;
+            
+            let emi = 0;
+            let totalInterest = 0;
+
+            if (loanAmount <= 0 || tenureMonths <= 0) {
+                document.getElementById('emi-value').textContent = 'Invalid Input';
+                resultDiv.classList.remove('hidden');
+                return;
+            }
+
+            if (monthlyRate === 0) {
+                emi = loanAmount / tenureMonths;
+                totalInterest = 0;
+            } else {
+                const powerFactor = Math.pow((1 + monthlyRate), tenureMonths);
+                emi = loanAmount * monthlyRate * powerFactor / (powerFactor - 1);
+                totalInterest = (emi * tenureMonths) - loanAmount;
+            }
+            
+            // CORRECTED TEMPLATE LITERALS: wrapped in backticks (`)
+            document.getElementById('loan-amount').textContent = `₹${loanAmount.toLocaleString('en-IN')}`;
+            document.getElementById('total-interest').textContent = `₹${totalInterest.toFixed(0).toLocaleString('en-IN')}`;
+            document.getElementById('emi-value').textContent = `₹${emi.toFixed(0).toLocaleString('en-IN')}`;
+            resultDiv.classList.remove('hidden');
+        }
+
+        /**
+         * Calculates the estimated 5-Year fuel savings for an EV vs. Petrol (Innovation Feature).
+         * FIX: Used correct template literal syntax for currency display.
+         */
+        function calculateFuelCost() {
+            const petrolCost = parseFloat(document.getElementById('petrolCost').value) || 100;
+            const dailyDistance = parseFloat(document.getElementById('dailyDistance').value) || 30;
+            const costResultDiv = document.getElementById('cost-result');
+
+            // Constants
+            const DAYS_IN_5_YEARS = 365 * 5;
+            const PETROL_BIKE_MILEAGE = 45; // kmpl
+            const EV_COST_PER_KM = 0.5; // Estimated cost per km for EV (electricity)
+
+            // 1. Calculate Petrol Cost
+            const totalDistance = dailyDistance * DAYS_IN_5_YEARS;
+            const totalLiters = totalDistance / PETROL_BIKE_MILEAGE;
+            const totalPetrolCost = totalLiters * petrolCost;
+
+            // 2. Calculate EV Cost
+            const totalEVCost = totalDistance * EV_COST_PER_KM;
+
+            // 3. Calculate Savings
+            const savings = totalPetrolCost - totalEVCost;
+
+            // CORRECTED TEMPLATE LITERAL: wrapped in backticks (`)
+            document.getElementById('savings-value').textContent = `₹${savings.toFixed(0).toLocaleString('en-IN')}`;
+            costResultDiv.classList.remove('hidden');
+        }
+
+        /**
+         * Applies filters and triggers rendering of the bike list.
+         */
+        function applyFilters() {
+            renderBikeListing();
+        }
+
+        /**
+         * Clears all filters and triggers rendering.
+         */
+        function clearFilters() {
+            document.getElementById('fuelFilter').value = 'All';
+            document.getElementById('brandFilter').value = 'All';
+            renderBikeListing();
+        }
+
+        // --- Rendering Functions ---
+
+        /**
+         * Renders the filtered list of bikes onto the page.
+         * FIX: Ensured the map return value uses proper template literals.
+         */
+        function renderBikeListing() {
+            const container = document.getElementById('bike-listing');
+            const fuelFilter = document.getElementById('fuelFilter').value;
+            const brandFilter = document.getElementById('brandFilter').value;
+
+            let filteredBikes = MOCK_BIKES;
+
+            // Apply Fuel Filter
+            if (fuelFilter !== 'All') {
+                filteredBikes = filteredBikes.filter(bike => bike.fuelType === fuelFilter);
+            }
+
+            // Apply Brand Filter
+            if (brandFilter !== 'All') {
+                filteredBikes = filteredBikes.filter(bike => bike.brand === brandFilter);
+            }
+            
+            if (filteredBikes.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-center text-xl text-gray-500 py-12">No vehicles match your current filters. Try clearing them!</p>';
+            } else {
+                container.innerHTML = filteredBikes.map(bike => {
+                    const isCompared = comparisonSet.has(bike.id);
+                    // Use backticks (`) for the outer HTML string
+                    return `
+                        <div class="card bg-white rounded-xl shadow-lg p-5 flex flex-col relative border ${isCompared ? 'border-indigo-500 ring-2 ring-indigo-500' : 'border-gray-200'}">
+                            ${isCompared ? '<span class="comparison-badge bg-indigo-500 text-white text-xs font-semibold px-2 py-0.5 rounded-full">Comparing</span>' : ''}
+                            <img src="${bike.img}" alt="${bike.model}" class="w-full h-auto rounded-lg mb-4 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/400x250/cccccc/333333?text=Image+Missing';">
+                            <h3 class="text-xl font-bold text-gray-900 mb-1">${bike.brand} ${bike.model}</h3>
+                            <p class="text-sm text-gray-600 mb-3">${bike.fuelType} | Mileage: ${bike.mileage}</p>
+                            
+                            <div class="flex justify-between items-center mt-auto pt-3 border-t border-gray-100">
+                                <span class="text-2xl font-extrabold text-green-600">₹${(bike.price / 1000).toFixed(0)}K</span>
+                                <button onclick="toggleCompare(${bike.id})" 
+                                    class="bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold py-2 px-3 rounded-lg transition duration-300 shadow-md transform hover:scale-105 ${!isCompared && comparisonSet.size >= MAX_COMPARE ? 'opacity-50 cursor-not-allowed' : ''}"
+                                    ${!isCompared && comparisonSet.size >= MAX_COMPARE ? 'disabled' : ''}>
+                                    ${isCompared ? 'Remove' : 'Compare'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderComparisonBar();
+        }
+
+        /**
+         * Adds or removes a bike from the comparison set and re-renders UI elements.
+         */
+        function toggleCompare(bikeId) {
+            if (comparisonSet.has(bikeId)) {
+                comparisonSet.delete(bikeId);
+            } else if (comparisonSet.size < MAX_COMPARE) {
+                comparisonSet.add(bikeId);
+            } else {
+                // Safety message if button wasn't disabled correctly
+                console.error(`Cannot add more than ${MAX_COMPARE} items for comparison.`);
+                // Use a custom message instead of alert()
+                const msg = `You can only compare a maximum of ${MAX_COMPARE} vehicles. Please remove one first.`;
+                document.getElementById('calc-toggle-btn').textContent = msg;
+                setTimeout(() => { document.getElementById('calc-toggle-btn').textContent = 'Show Financial Tools'; }, 3000);
+                return;
+            }
+
+            renderBikeListing(); // Re-render the cards to update badges/buttons
+        }
+
+        /**
+         * Renders the sticky comparison bar at the bottom of the screen.
+         */
+        function renderComparisonBar() {
+            const bar = document.getElementById('comparison-bar');
+            const slotsContainer = document.getElementById('comparison-slots');
+            const compareCount = document.getElementById('compare-count');
+            const compareButton = document.getElementById('compare-button');
+            const comparisonList = MOCK_BIKES.filter(bike => comparisonSet.has(bike.id));
+
+            compareCount.textContent = comparisonSet.size;
+            
+            if (comparisonSet.size > 0) {
+                bar.classList.remove('hidden');
+                compareButton.disabled = comparisonSet.size < 2; // Enable only when 2 or more selected
+            } else {
+                bar.classList.add('hidden');
+            }
+
+            // Create slots/cards for the comparison bar
+            let slotsHTML = '';
+            for (let i = 0; i < MAX_COMPARE; i++) {
+                const bike = comparisonList[i];
+                if (bike) {
+                    slotsHTML += `
+                        <div class="bg-indigo-50 p-3 rounded-lg flex justify-between items-center border border-indigo-200">
+                            <span class="font-semibold text-indigo-700 text-sm">${bike.brand} ${bike.model}</span>
+                            <button onclick="toggleCompare(${bike.id})" class="text-red-500 hover:text-red-700 text-xs font-bold ml-2">X</button>
+                        </div>
+                    `;
+                } else {
+                    slotsHTML += `
+                        <div class="bg-gray-100 p-3 rounded-lg text-center text-gray-500 text-sm border border-dashed border-gray-300">
+                            Add a model
+                        </div>
+                    `;
+                }
+            }
+            slotsContainer.innerHTML = slotsHTML;
+        }
+
+        /**
+         * Renders the detailed comparison table and shows the modal.
+         * FIX: Ensured map returns within the table construction use backticks (`) correctly.
+         */
+        function showComparisonModal() {
+            const comparisonList = MOCK_BIKES.filter(bike => comparisonSet.has(bike.id));
+            const tableContainer = document.getElementById('comparison-details-table');
+            
+            if (comparisonList.length < 2) return; // Should be disabled by the button, but check safety
+
+            const allSpecs = new Set();
+            comparisonList.forEach(bike => {
+                // Collect unique keys, ignoring internal IDs and display info
+                Object.keys(bike).filter(key => !['id', 'img', 'brand', 'model', 'fuelType'].includes(key)).forEach(spec => allSpecs.add(spec));
+            });
+            
+            // Start of table construction using backticks
+            let tableHTML = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider sticky left-0 bg-gray-50">Feature</th>
+                            ${comparisonList.map(bike => `<th class="px-6 py-3 text-left text-sm font-bold text-indigo-700 uppercase tracking-wider">${bike.brand} ${bike.model}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <!-- Essential Specs -->
+                        <tr>
+                            <td class="px-6 py-4 font-semibold text-gray-900 sticky left-0 bg-white">Price (Ex-Showroom)</td>
+                            ${comparisonList.map(bike => `<td class="px-6 py-4 text-sm text-gray-800 font-bold">₹${bike.price.toLocaleString('en-IN')}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 font-semibold text-gray-900 sticky left-0 bg-white">Fuel Type</td>
+                            ${comparisonList.map(bike => `<td class="px-6 py-4 text-sm text-gray-800"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${bike.fuelType === 'EV' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">${bike.fuelType}</span></td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 font-semibold text-gray-900 sticky left-0 bg-white">Mileage/Range</td>
+                            ${comparisonList.map(bike => `<td class="px-6 py-4 text-sm text-gray-800">${bike.mileage}</td>`).join('')}
+                        </tr>
+                        <!-- Dynamic Specs -->
+                        ${Array.from(allSpecs).map(spec => {
+                            if (spec === 'price' || spec === 'mileage' || spec === 'fuelType' || spec === 'range') return ''; // Skip duplicates and fields used above
+                            // Format spec name for display (e.g., 'topSpeed' -> 'Top Speed')
+                            const displaySpec = spec.charAt(0).toUpperCase() + spec.slice(1).replace(/([A-Z])/g, ' $1');
+                            return `
+                                <tr>
+                                    <td class="px-6 py-4 text-sm text-gray-500 sticky left-0 bg-white">${displaySpec}</td>
+                                    ${comparisonList.map(bike => `<td class="px-6 py-4 text-sm text-gray-800">${bike[spec] || 'N/A'}</td>`).join('')}
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            tableContainer.innerHTML = tableHTML;
+            document.getElementById('comparison-modal').classList.remove('hidden');
+        }
+
+        function hideComparisonModal() {
+            document.getElementById('comparison-modal').classList.add('hidden');
+        }
+
+        // --- Initialization ---
+        window.onload = renderBikeListing;
+    </script>
+</body>
+</html>
